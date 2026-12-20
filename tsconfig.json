@@ -1,0 +1,15 @@
+{
+  // Проверка типов самого пакета: `npm run test:types` (index.d.ts + index.test-d.ts).
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    // Ошибки внутри index.d.ts — тоже ошибки: skipLibCheck выключен.
+    "skipLibCheck": false
+  },
+  "files": ["index.d.ts", "index.test-d.ts"]
+}

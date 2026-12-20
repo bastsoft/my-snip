@@ -49,6 +49,9 @@ function mount(element, logger={log(){}}) {
     type:(text)=>{
       return api.type(text);
     },
+    pressSequentially:(text, options)=>{
+      return api.pressSequentially(text, options);
+    },
     hover:()=>{
       return api.trigger("mouseover");
     },

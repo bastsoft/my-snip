@@ -5,6 +5,13 @@ let lastFindElArr = () => [];
 let lastIndexOp = null;
 let defaultCommandTimeout = 4000;
 
+// ключи вида {enter}/{backArrow} в набираемом тексте не нажимаются, а вырезаются
+const textWithoutKeys = (text) =>
+  text.replace(
+    /{backspace}|{del}|{downArrow}|{end}|{enter}|{esc}|{home}|{insert}|{leftArrow}|{moveToEnd}|{moveToStart}|{pageDown}|{pageUp}|{rightArrow}|{selectAll}|{upArrow}|{alt}|{ctrl}|{meta}|{shift}]/g,
+    ""
+  );
+
 function getEl(selector) {
   let results = [];
   // currentEl может быть пустым (предыдущий find не нашёл элемент,
@@ -267,16 +274,44 @@ const getDefaultApi = function (logger) {
       currentEl[0].dispatchEvent(event);
     },
     type: async (text) => {
-      const value = text.replace(
-        /{backspace}|{del}|{downArrow}|{end}|{enter}|{esc}|{home}|{insert}|{leftArrow}|{moveToEnd}|{moveToStart}|{pageDown}|{pageUp}|{rightArrow}|{selectAll}|{upArrow}|{alt}|{ctrl}|{meta}|{shift}]/g,
-        ""
-      );
-      currentEl[0].value = value;
+      currentEl[0].value = textWithoutKeys(text);
       currentEl[0].dispatchEvent(
         new CustomEvent("input", {
           bubbles: true,
         })
       );
+    },
+    // посимвольный ввод (Playwright pressSequentially): как настоящий набор —
+    // с фокусом и по одному событию input на символ
+    pressSequentially: async (text, options) => {
+      const el = currentEl[0];
+
+      if (!el || typeof el.value !== "string") {
+        throw new Error(
+          "pressSequentially: элемент не найден или не поле ввода"
+        );
+      }
+
+      const delay = (options || {}).delay || 0;
+
+      if (typeof el.focus === "function") {
+        el.focus({ preventScroll: true });
+      }
+
+      for (const char of textWithoutKeys(text)) {
+        el.value += char;
+        el.dispatchEvent(
+          new InputEvent("input", {
+            bubbles: true,
+            data: char,
+            inputType: "insertText",
+          })
+        );
+
+        // после каждого символа уступаем управление: маски поля (форматирование,
+        // позиция курсора) дописывают значение в микрозадачах
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
     },
     // other commands
     focus: async () => {
